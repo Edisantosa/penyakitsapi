@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mengenali Penyakit Sapi Berbasis Gejala</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        .symptom-checkbox:checked + label { background-color: #166534; color: white; border-color: #16a34a; }
+        #delete-confirmation-modal { background-color: rgba(0, 0, 0, 0.5); }
+        #symptom-suggestions { max-height: 150px; overflow-y: auto; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-green-100">
+
+    <div class="container mx-auto max-w-5xl p-4 sm:p-6 my-8">
+        
+        <!-- HALAMAN LOGIN & REGISTRASI -->
+        <div id="login-page" class="bg-white p-8 rounded-2xl shadow-lg">
+            <div class="text-center mb-8"><div class="flex justify-between items-center mb-6"><a href="https://kalselprov.go.id/" target="_blank" class="inline-block"><img src="https://i.ibb.co/5x1PCq9H/logo-kalsel.png" alt="logo-kalsel" border="0" class="h-20 w-auto"></a><a href="https://ibb.co/JWy6ZnY9" target="_blank" class="inline-block"><img src="https://i.ibb.co/twxjRB09/logo-siska-kalsel.jpg" alt="logo-siska-kalsel" border="0" class="h-20 w-auto"></a></div><h1 class="text-2xl font-bold text-green-800">Selamat Datang</h1><p class="text-gray-600">Aplikasi Monitoring dan Pengenalan Dini Penyakit Sapi</p></div>
+            <form id="login-form" class="space-y-4"><div><label for="login-email" class="block text-sm font-medium text-gray-700">Email</label><input type="email" id="login-email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500"></div><div><label for="login-password" class="block text-sm font-medium text-gray-700">Password</label><input type="password" id="login-password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500"></div><button type="submit" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition">Masuk</button></form>
+            <p id="login-error" class="text-red-500 text-sm mt-2 text-center"></p><p class="mt-6 text-center text-sm">Belum punya akun? <a href="#" id="show-register" class="font-medium text-green-600 hover:text-green-500">Daftar di sini</a></p>
+        </div>
+        <div id="register-page" class="bg-white p-8 rounded-2xl shadow-lg hidden">
+            <div class="text-center mb-8"><div class="flex justify-between items-center mb-6"><a href="https://kalselprov.go.id/" target="_blank" class="inline-block"><img src="https://i.ibb.co/5x1PCq9H/logo-kalsel.png" alt="logo-kalsel" border="0" class="h-20 w-auto"></a><a href="https://ibb.co/JWy6ZnY9" target="_blank" class="inline-block"><img src="https://i.ibb.co/twxjRB09/logo-siska-kalsel.jpg" alt="logo-siska-kalsel" border="0" class="h-20 w-auto"></a></div><h1 class="text-2xl font-bold text-green-800">Buat Akun Baru</h1><p class="text-gray-600">Daftarkan diri Anda untuk mengakses aplikasi.</p></div>
+            <form id="register-form" class="space-y-4"><div><label for="register-email" class="block text-sm font-medium text-gray-700">Email</label><input type="email" id="register-email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500"></div><div><label for="register-password" class="block text-sm font-medium text-gray-700">Password (minimal 6 karakter)</label><input type="password" id="register-password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500"></div><button type="submit" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition">Daftar</button></form>
+            <p id="register-error" class="text-red-500 text-sm mt-2 text-center"></p><p class="mt-6 text-center text-sm">Sudah punya akun? <a href="#" id="show-login" class="font-medium text-green-600 hover:text-green-500">Masuk di sini</a></p>
+        </div>
+        
+        <!-- HALAMAN APLIKASI UTAMA -->
+        <div id="app-page" class="hidden">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+                <header id="app-header" class="text-center mb-6 no-print">
+                     <div class="flex justify-between items-center mb-4 border-b pb-4"><p class="text-sm text-gray-600">Pengguna: <span id="user-email" class="font-medium"></span></p><div><button id="admin-dashboard-button" class="hidden text-sm bg-purple-600 text-white py-1 px-3 rounded-md hover:bg-purple-700 transition mr-2">Dasbor Admin</button><button id="logout-button" class="text-sm bg-red-500 text-white py-1 px-3 rounded-md hover:bg-red-600 transition">Keluar</button></div></div>
+                    <div class="flex justify-between items-center mb-4"><a href="https://kalselprov.go.id/" target="_blank" class="inline-block"><img src="https://i.ibb.co/5x1PCq9H/logo-kalsel.png" alt="logo-kalsel" border="0" class="h-20 w-auto"></a><a href="https://ibb.co/JWy6ZnY9" target="_blank" class="inline-block"><img src="https://i.ibb.co/twxjRB09/logo-siska-kalsel.jpg" alt="logo-siska-kalsel" border="0" class="h-20 w-auto"></a></div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-green-800">Mengenali Penyakit Sapi Berbasis Gejala</h1>
+                </header>
+    
+                <!-- Bagian Analisa Gejala -->
+                <div id="analyzer-section">
+                    <!-- FORM DATA PETERNAK -->
+                    <div class="mb-8 p-4 border rounded-lg bg-gray-50">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4">Langkah 1: Isi Data Laporan</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label for="owner-name" class="block text-sm font-medium text-gray-700">Nama Pemilik</label><input type="text" id="owner-name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            <div><label for="cattle-breed" class="block text-sm font-medium text-gray-700">Jenis Sapi</label><input type="text" id="cattle-breed" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            
+                            <!-- INPUT ALAMAT MANUAL -->
+                            <div><label for="kabupaten-input" class="block text-sm font-medium text-gray-700">Kabupaten/Kota</label><input type="text" id="kabupaten-input" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            <div><label for="kecamatan-input" class="block text-sm font-medium text-gray-700">Kecamatan</label><input type="text" id="kecamatan-input" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            <div class="md:col-span-2"><label for="desa-input" class="block text-sm font-medium text-gray-700">Desa/Kelurahan</label><input type="text" id="desa-input" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+
+                            <div><label for="cattle-count" class="block text-sm font-medium text-gray-700">Jumlah Sapi di Kandang</label><input type="number" id="cattle-count" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            <div><label for="sick-cattle-count" class="block text-sm font-medium text-gray-700">Jumlah Sapi Sakit</label><input type="number" id="sick-cattle-count" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700">Lokasi Google Maps</label>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <input type="text" id="map-location" readonly placeholder="Klik tombol untuk mendapatkan lokasi" class="block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100">
+                                    <button id="get-location-btn" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Dapatkan Lokasi</button>
+                                </div>
+                                <p id="location-status" class="text-xs text-gray-500 mt-1"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INPUT GEJALA -->
+                    <div class="mb-6 no-print">
+                        <label class="block text-lg font-medium text-gray-700 mb-3">Langkah 2: Cari & Pilih Gejala</label>
+                        <div class="relative"><input type="text" id="symptom-search" placeholder="Ketik untuk mencari gejala..." class="w-full p-3 border border-gray-300 rounded-lg"><div id="symptom-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-b-lg mt-1 hidden"></div></div>
+                        <div class="mt-4"><h3 class="font-semibold text-gray-700">Gejala Terpilih:</h3><div id="selected-symptoms-list" class="mt-2 flex flex-wrap gap-2"><p id="no-symptom-selected" class="text-gray-500 text-sm">Belum ada gejala yang dipilih.</p></div></div>
+                    </div>
+                    
+                    <div class="mt-8 text-center no-print"><button id="diagnoseButton" class="w-full sm:w-auto bg-green-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-green-700 transition-colors duration-300 shadow-lg">Periksa Gejala</button></div>
+        
+                    <div id="resultsContainer" class="hidden mt-8">
+                         <div id="print-area"><div class="text-center mb-4"><h2 class="text-2xl font-bold text-green-800">Hasil Analisa Gejala</h2><p class="text-gray-600">Berdasarkan gejala yang dipilih, berikut analisa kemungkinannya:</p></div><div id="diagnosisResults"></div></div>
+                        <div class="mt-8 text-center no-print flex flex-wrap justify-center gap-4"><button id="printButton" class="w-full sm:w-auto bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-700 transition-colors duration-300 shadow">Cetak Hasil</button><button id="resetButton" class="w-full sm:w-auto bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow">Mulai Analisa Baru</button></div>
+                    </div>
+                     <div id="noResult" class="hidden mt-8 text-center p-6 bg-yellow-50 border border-yellow-200 rounded-lg"><p class="font-semibold text-yellow-800">Tidak ditemukan penyakit yang cocok atau gejala yang dipilih terlalu umum. Coba periksa kembali gejala atau segera hubungi Dokter Hewan.</p></div>
+                </div>
+
+                <!-- Bagian Dasbor Admin -->
+                <div id="admin-dashboard-section" class="hidden">
+                    <div class="flex flex-wrap gap-4 justify-between items-center mb-6"><h2 class="text-2xl font-bold text-gray-800">Dasbor Admin - Riwayat Analisa</h2><div><button id="download-csv-button" class="text-sm bg-green-600 text-white py-1 px-3 rounded-md hover:bg-green-700 transition">Download CSV</button><button id="back-to-analyzer-button" class="text-sm bg-gray-500 text-white py-1 px-3 rounded-md hover:bg-gray-600 transition">Kembali ke Analisa</button></div></div>
+                    <div class="overflow-x-auto"><table class="min-w-full bg-white border"><thead class="bg-gray-800 text-white"><tr><th class="text-left py-3 px-4 uppercase font-semibold text-sm">Tanggal</th><th class="text-left py-3 px-4 uppercase font-semibold text-sm">Pemilik & Lokasi</th><th class="text-left py-3 px-4 uppercase font-semibold text-sm">Hasil Utama</th><th class="text-left py-3 px-4 uppercase font-semibold text-sm w-48">Aksi</th></tr></thead><tbody id="admin-data-table" class="text-gray-700"></tbody></table></div>
+                </div>
+    
+                <footer class="text-center mt-10 pt-6 border-t"><p class="text-sm text-gray-500">Disusun oleh: drh. Edi Santosa</p></footer>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus -->
+    <div id="delete-confirmation-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden"><div class="absolute inset-0 bg-black opacity-50"></div><div class="bg-white p-6 rounded-lg shadow-lg z-10 max-w-sm mx-auto"><h3 class="text-lg font-bold mb-4">Konfirmasi Hapus</h3><p class="mb-6">Apakah Anda yakin ingin menghapus data analisa ini secara permanen? Tindakan ini tidak dapat dibatalkan.</p><div class="flex justify-end gap-4"><button id="cancel-delete-button" class="bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-400 transition">Batal</button><button id="confirm-delete-button" class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700 transition">Ya, Hapus</button></div></div></div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, getDoc, deleteDoc, doc, Timestamp, GeoPoint } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyA9uBwzC3NdSYNm85xJxZIHf5OO9HVJr1w",
+          authDomain: "penyakit-sapi.firebaseapp.com",
+          projectId: "penyakit-sapi",
+          storageBucket: "penyakit-sapi.appspot.com",
+          messagingSenderId: "872668128357",
+          appId: "1:872668128357:web:bb95aac8d1b6a469eb528c"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const adminEmails = ["edisantosa.official@gmail.com", "edi.santosa@email.com"];
+        const diseases = [
+            { id: 'kembung', name: 'Kembung / Timpani (Bloat)', symptoms: ['perut_kiri_bengkak', 'sulit_napas', 'gelisah', 'tidak_nafsu_makan'], description: 'Penumpukan gas berlebih di dalam rumen (perut besar) sapi yang tidak bisa dikeluarkan.', firstAid: ['Posisikan sapi dengan bagian depan lebih tinggi.', 'Usahakan sapi terus bergerak perlahan.', 'Cekoki dengan minyak nabati (minyak kelapa/sawit) 100-200 ml.'], traditionalRemedy: ['Berikan larutan air hangat dicampur gula merah dan asam jawa.', 'Jus buah nanas matang.', 'Air perasan rimpang Lempuyang.'] },
+            { id: 'cacingan', name: 'Cacingan (Helminthiasis)', symptoms: ['kurus', 'bulu_kusam', 'perut_buncit', 'diare', 'pucat', 'bengkak_rahang'], description: 'Infeksi oleh berbagai jenis cacing parasit yang menyerap nutrisi dari sapi.', firstAid: ['Pisahkan sapi yang sakit.', 'Perbaiki kualitas pakan.', 'Jaga kebersihan kandang.'], traditionalRemedy: ['Buah pinang muda yang dihaluskan (dosis hati-hati).', 'Daun pepaya ditumbuk.', 'Air rebusan temu ireng.'] },
+            { id: 'jembrana', name: 'Penyakit Jembrana (Spesifik Sapi Bali)', symptoms: ['demam_tinggi', 'keringat_darah', 'luka_mulut', 'diare_darah', 'bengkak_kelenjar', 'lesu'], description: 'Penyakit virus (JDV) akut yang sangat menular dan mematikan, spesifik menyerang Sapi Bali.', firstAid: ['SEGERA ISOLASI SAPI SAKIT!', 'Laporkan ke Dokter Hewan/Dinas Peternakan.', 'Sediakan air minum dan pakan lunak.'], traditionalRemedy: ['Tidak ada obat tradisional yang efektif untuk menyembuhkan virus. Fokus pada terapi suportif oleh tenaga medis.'] },
+            { id: 'bali_ziekte', name: 'Bali Ziekte (Spesifik Sapi Bali)', symptoms: ['kulit_mengelupas', 'sensitif_cahaya', 'kuning_pada_gusi_mata', 'kulit_pecah_pecah', 'tidak_nafsu_makan', 'lesu'], description: 'Keracunan akibat Sapi Bali memakan daun Lantana camara (saliara/tembelekan) yang menyebabkan kerusakan hati dan hipersensitivitas kulit terhadap sinar matahari (fotosensitisasi).', firstAid: ['SEGERA PINDAHKAN SAPI KE KANDANG GELAP/TEDUH.', 'Hentikan akses ke tanaman Lantana.', 'Berikan pakan yang mudah dicerna dan air minum yang cukup.'], traditionalRemedy: ['Air rebusan temulawak atau kunyit.', 'Oleskan lidah buaya atau minyak kelapa pada kulit yang pecah-pecah.'] },
+            { id: 'pmk', name: 'Penyakit Mulut dan Kuku (PMK)', symptoms: ['luka_mulut', 'air_liur_berlebih', 'pincang', 'luka_kuku', 'demam_tinggi', 'lemas'], description: 'Penyakit virus yang sangat menular, ditandai dengan lepuh di mulut, lidah, gusi, dan di antara kuku.', firstAid: ['Isolasi sapi sakit.', 'Jaga kebersihan kandang dengan desinfektan.', 'Berikan pakan lunak.', 'Bersihkan luka di kaki dengan larutan antiseptik.'], traditionalRemedy: ['Semprotkan larutan air rebusan daun sirih ke luka.', 'Berikan ramuan herbal (kunyit, temulawak, madu).'] },
+            { id: 'brucellosis', name: 'Brucellosis / Keluron Menular', symptoms: ['keguguran', 'retensi_plasenta', 'radang_testis_jantan', 'radang_sendi'], description: 'Penyakit bakteri yang menyebabkan keguguran pada trimester akhir. Sangat berbahaya dan zoonosis.', firstAid: ['Segera isolasi sapi yang keguguran.', 'Bahan keguguran (fetus, plasenta) harus dikubur atau dibakar.', 'Laporkan ke Dinas Peternakan.'], traditionalRemedy: ['TIDAK ADA. Penyakit ini harus ditangani oleh otoritas veteriner.'] },
+            { id: 'ngorok', name: 'Septicaemia Epizootica (SE) / Ngorok', symptoms: ['sulit_napas', 'suara_ngorok', 'demam_tinggi', 'bengkak_leher', 'air_liur_berlebih'], description: 'Penyakit bakteri akut yang sering menyerang saat sapi stres, ditandai dengan gangguan pernapasan parah.', firstAid: ['Pisahkan sapi sakit.', 'Letakkan di kandang yang nyaman.', 'Segera hubungi petugas kesehatan hewan untuk antibiotik.'], traditionalRemedy: ['Ramuan herbal untuk melegakan pernapasan (daun legundi, jahe) sebagai pendukung.'] },
+            { id: 'anthrax', name: 'Anthrax / Radang Limpa', symptoms: ['kematian_mendadak', 'keluar_darah_lubang_tubuh', 'demam_tinggi', 'gemetar', 'sulit_napas'], description: 'Penyakit bakteri sangat mematikan dan zoonosis. JANGAN BUKA BANGKAI SAPI TERDUGA ANTHRAX.', firstAid: ['JANGAN SENTUH ATAU MEMBUKA BANGKAI.', 'Segera laporkan ke Dinas Peternakan.', 'Isolasi area tempat sapi mati.'], traditionalRemedy: ['TIDAK ADA. Penanganan harus oleh profesional.'] },
+            { id: 'mastitis', name: 'Mastitis / Radang Ambing', symptoms: ['ambing_bengkak', 'ambing_panas_merah', 'susu_berubah', 'sakit_saat_diperah', 'demam'], description: 'Peradangan pada kelenjar susu (ambing), biasanya karena infeksi bakteri.', firstAid: ['Kosongkan ambing yang sakit sesering mungkin.', 'Kompres ambing dengan air hangat sebelum memerah, dan air dingin sesudah.', 'Jaga kebersihan kandang dan tangan pemerah.'], traditionalRemedy: ['Oleskan parutan daun lidah buaya pada ambing.', 'Kompres dengan air rebusan daun sirih.'] },
+            { id: 'pinkeye', name: 'Pink Eye / Radang Mata', symptoms: ['mata_merah', 'mata_berair', 'bengkak_kelopak_mata', 'sensitif_cahaya', 'kornea_keruh'], description: 'Infeksi bakteri pada mata, sangat menular, sering disebarkan oleh lalat.', firstAid: ['Pisahkan sapi sakit.', 'Tempatkan di kandang yang teduh.', 'Bersihkan kotoran mata dengan kain bersih dan air hangat.'], traditionalRemedy: ['Teteskan air perasan daun sirih yang sudah disaring bersih.', 'Cuci mata dengan air rebusan daun kitolod.'] },
+            { id: 'lsd', name: 'Lumpy Skin Disease (LSD)', symptoms: ['benjolan_kulit_keras', 'demam_tinggi', 'bengkak_kelenjar', 'lemas', 'nafsu_makan_turun'], description: 'Penyakit virus yang ditandai dengan munculnya benjolan-benjolan keras pada kulit di seluruh tubuh.', firstAid: ['Isolasi sapi sakit.', 'Kendalikan vektor (lalat, nyamuk).', 'Berikan pakan berkualitas.', 'Jaga luka agar tidak dihinggapi lalat.'], traditionalRemedy: ['Oleskan salep herbal (kunyit dan minyak kelapa) pada benjolan yang pecah.'] },
+            { id: 'scabies', name: 'Scabies / Kudis', symptoms: ['gatal_parah', 'kulit_menebal_keriput', 'bulu_rontok', 'gelisah', 'luka_garukan'], description: 'Penyakit kulit yang disebabkan oleh tungau, sangat menular melalui kontak langsung.', firstAid: ['Isolasi sapi yang sakit.', 'Jaga kebersihan kandang.', 'Mandikan sapi dengan sabun belerang.'], traditionalRemedy: ['Oleskan campuran belerang dan minyak kelapa.', 'Oleskan tumbukan daun gamal.'] },
+            { id: 'surra', name: 'Surra / Trypanosomiasis', symptoms: ['demam_naik_turun', 'kurus', 'pucat', 'lemas', 'bengkak_bawah_perut_kaki', 'gerakan_berputar'], description: 'Penyakit parasit darah yang ditularkan oleh lalat penghisap darah (Tabanus).', firstAid: ['Tempatkan sapi di kandang yang terlindung dari lalat.', 'Berikan pakan bergizi tinggi.', 'Segera hubungi petugas.'], traditionalRemedy: ['Pemberian pakan dan ramuan herbal peningkat stamina hanya bersifat suportif.'] },
+            { id: 'acidosis', name: 'Asidosis Rumen', symptoms: ['tidak_nafsu_makan', 'lemas', 'diare_asam', 'gigi_gemeretak', 'denyut_jantung_cepat'], description: 'Kondisi pH rumen turun drastis (terlalu asam), karena konsumsi karbohidrat berlebihan.', firstAid: ['Hentikan pemberian konsentrat.', 'Berikan akses ke jerami atau rumput kering.', 'Berikan larutan soda kue (baking soda).'], traditionalRemedy: ['Pemberian soda kue adalah tindakan tradisional yang paling tepat.'] },
+            { id: 'prolapsus', name: 'Prolapsus Uteri / Peranakan Turun', symptoms: ['organ_keluar_dari_vagina'], description: 'Kondisi dimana uterus (rahim) keluar dari vagina setelah melahirkan.', firstAid: ['Segera panggil Dokter Hewan! Ini keadaan darurat.', 'Posisikan sapi dengan bagian belakang lebih tinggi.', 'Jaga organ yang keluar tetap bersih dan lembab dengan kain bersih yang dibasahi air gula hangat.'], traditionalRemedy: ['TIDAK ADA. Harus ditangani oleh tenaga medis profesional secepatnya.'] }
+        ];
+
+        const loginPage = document.getElementById('login-page');
+        const registerPage = document.getElementById('register-page');
+        const appPage = document.getElementById('app-page');
+        const analyzerSection = document.getElementById('analyzer-section');
+        const adminDashboardSection = document.getElementById('admin-dashboard-section');
+        const adminDashboardButton = document.getElementById('admin-dashboard-button');
+        const backToAnalyzerButton = document.getElementById('back-to-analyzer-button');
+        const downloadCsvButton = document.getElementById('download-csv-button');
+        const deleteModal = document.getElementById('delete-confirmation-modal');
+        const confirmDeleteButton = document.getElementById('confirm-delete-button');
+        const cancelDeleteButton = document.getElementById('cancel-delete-button');
+        let docIdToDelete = null;
+        let userLocation = null;
+        
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginPage.classList.add('hidden');
+                registerPage.classList.add('hidden');
+                appPage.classList.remove('hidden');
+                document.getElementById('user-email').textContent = user.email;
+                if (adminEmails.includes(user.email)) {
+                    adminDashboardButton.classList.remove('hidden');
+                } else {
+                    adminDashboardButton.classList.add('hidden');
+                }
+                initializeMainApp();
+            } else {
+                loginPage.classList.remove('hidden');
+                registerPage.classList.add('hidden');
+                appPage.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', (e) => { e.preventDefault(); const email = document.getElementById('register-email').value; const password = document.getElementById('register-password').value; document.getElementById('register-error').textContent = ''; createUserWithEmailAndPassword(auth, email, password).catch(error => { document.getElementById('register-error').textContent = 'Error: ' + error.message; }); });
+        document.getElementById('login-form').addEventListener('submit', (e) => { e.preventDefault(); const email = document.getElementById('login-email').value; const password = document.getElementById('login-password').value; document.getElementById('login-error').textContent = ''; signInWithEmailAndPassword(auth, email, password).catch(error => { document.getElementById('login-error').textContent = 'Email atau password salah.'; }); });
+        document.getElementById('logout-button').addEventListener('click', () => signOut(auth));
+        document.getElementById('show-register').addEventListener('click', (e) => { e.preventDefault(); loginPage.classList.add('hidden'); registerPage.classList.remove('hidden'); });
+        document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); loginPage.classList.remove('hidden'); registerPage.classList.add('hidden'); });
+
+        adminDashboardButton.addEventListener('click', () => { analyzerSection.classList.add('hidden'); adminDashboardSection.classList.remove('hidden'); loadAdminData(); });
+        backToAnalyzerButton.addEventListener('click', () => { analyzerSection.classList.remove('hidden'); adminDashboardSection.classList.add('hidden'); });
+
+        async function loadAdminData() {
+            const dataTableBody = document.getElementById('admin-data-table');
+            dataTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4">Memuat data...</td></tr>';
+            try {
+                const querySnapshot = await getDocs(collection(db, "analisa_sapi"));
+                if (querySnapshot.empty) {
+                    dataTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4">Belum ada data analisa.</td></tr>';
+                    downloadCsvButton.disabled = true;
+                    return;
+                }
+                downloadCsvButton.disabled = false;
+                let tableContent = '';
+                let sortedDocs = querySnapshot.docs.sort((a,b) => b.data().timestamp.toMillis() - a.data().timestamp.toMillis());
+
+                sortedDocs.forEach((doc) => {
+                    const data = doc.data();
+                    const date = data.timestamp.toDate().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+                    tableContent += `
+                        <tr class="border-b" id="row-${doc.id}">
+                            <td class="py-3 px-4 align-top">${date}</td>
+                            <td class="py-3 px-4 align-top">
+                                <p class="font-bold">${data.ownerName || '-'}</p>
+                                <p class="text-sm text-gray-600">${data.desa || ''}, ${data.kecamatan || ''}, ${data.kabupaten || ''}</p>
+                                <p class="text-sm text-gray-600">Sakit/Total: ${data.sickCattleCount || '-'}/${data.cattleCount || '-'}</p>
+                                ${data.location ? `<a href="https://www.google.com/maps?q=${data.location.latitude},${data.location.longitude}" target="_blank" class="text-xs text-blue-500 hover:underline">Lihat Peta</a>` : ''}
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <p class="font-bold">${data.mainResult}</p>
+                                <p class="text-sm text-gray-600">Gejala: ${data.selectedSymptoms.join(', ')}</p>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <button class="download-btn text-xs bg-blue-500 text-white py-1 px-2 rounded hover:bg-blue-600" data-id="${doc.id}">Download</button>
+                                    <button class="print-btn text-xs bg-gray-500 text-white py-1 px-2 rounded hover:bg-gray-600" data-id="${doc.id}">Cetak</button>
+                                    <button class="delete-btn text-xs bg-red-500 text-white py-1 px-2 rounded hover:bg-red-600" data-id="${doc.id}">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                dataTableBody.innerHTML = tableContent;
+            } catch (error) {
+                console.error("Error memuat data admin: ", error);
+                dataTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-500">Gagal memuat data.</td></tr>';
+            }
+        }
+        
+        document.getElementById('admin-data-table').addEventListener('click', async (e) => {
+            const target = e.target;
+            const docId = target.dataset.id;
+            if (!docId) return;
+
+            const docRef = doc(db, "analisa_sapi", docId);
+            const docSnap = await getDoc(docRef);
+            if (!docSnap.exists()) { alert('Data tidak ditemukan.'); return; }
+            const data = docSnap.data();
+
+            if (target.classList.contains('download-btn')) {
+                let content = `HASIL ANALISA PENYAKIT SAPI\n=================================\n`;
+                content += `Tanggal: ${data.timestamp.toDate().toLocaleString('id-ID')}\nPengguna: ${data.userEmail}\n\n`;
+                content += `DATA PETERNAK:\n`;
+                content += `- Nama: ${data.ownerName || '-'}\n- Alamat: ${data.desa || ''}, ${data.kecamatan || ''}, ${data.kabupaten || ''}\n`;
+                content += `- Jenis Sapi: ${data.cattleBreed || '-'}\n- Jumlah Sapi: ${data.cattleCount || '-'}\n- Jumlah Sakit: ${data.sickCattleCount || '-'}\n`;
+                content += `- Lokasi GPS: ${data.location ? `${data.location.latitude}, ${data.location.longitude}` : '-'}\n\n`;
+                content += `GEJALA YANG DIPILIH:\n- ${data.selectedSymptoms.join('\n- ')}\n\n`;
+                content += `KEMUNGKINAN UTAMA:\n${data.mainResult}\n\n`;
+                content += `KEMUNGKINAN LAIN (BANDINGAN):\n- ${data.differentialResults.join('\n- ') || 'Tidak ada'}\n`;
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = `analisa-sapi-${docId}.txt`; a.click(); URL.revokeObjectURL(url);
+            } else if (target.classList.contains('print-btn')) {
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write('<html><head><title>Cetak Analisa</title><script src="https://cdn.tailwindcss.com"><\/script></head><body>');
+                printWindow.document.write('<div class="p-8 font-sans"><h1 class="text-2xl font-bold mb-4">Hasil Analisa Penyakit Sapi</h1>');
+                printWindow.document.write(`<p><strong>Tanggal:</strong> ${data.timestamp.toDate().toLocaleString('id-ID')}</p><p><strong>Pengguna:</strong> ${data.userEmail}</p><hr class="my-4">`);
+                printWindow.document.write('<h2 class="text-lg font-bold mt-4">Data Peternak:</h2>');
+                printWindow.document.write(`<ul class="list-disc list-inside"><li>Nama: ${data.ownerName || '-'}</li><li>Alamat: ${data.desa || ''}, ${data.kecamatan || ''}, ${data.kabupaten || ''}</li><li>Jenis Sapi: ${data.cattleBreed || '-'}</li><li>Jumlah Sapi: ${data.cattleCount || '-'}</li><li>Jumlah Sakit: ${data.sickCattleCount || '-'}</li><li>Lokasi GPS: ${data.location ? `<a href="https://www.google.com/maps?q=${data.location.latitude},${data.location.longitude}" target="_blank">${data.location.latitude}, ${data.location.longitude}</a>` : '-'}</li></ul>`);
+                printWindow.document.write('<h2 class="text-lg font-bold mt-4">Gejala yang Dipilih:</h2>');
+                printWindow.document.write(`<ul class="list-disc list-inside"><li>${data.selectedSymptoms.join('</li><li>')}</li></ul>`);
+                printWindow.document.write('<h2 class="text-lg font-bold mt-4">Kemungkinan Utama:</h2><p>' + data.mainResult + '</p>');
+                printWindow.document.write('<h2 class="text-lg font-bold mt-4">Kemungkinan Lain (Bandingan):</h2><p>' + (data.differentialResults.join(', ') || 'Tidak ada') + '</p>');
+                printWindow.document.write('</div></body></html>');
+                printWindow.document.close();
+                printWindow.focus();
+                setTimeout(() => { printWindow.print(); }, 500);
+            } else if (target.classList.contains('delete-btn')) {
+                docIdToDelete = docId;
+                deleteModal.classList.remove('hidden');
+            }
+        });
+
+        downloadCsvButton.addEventListener('click', async () => {
+            try {
+                const querySnapshot = await getDocs(collection(db, "analisa_sapi"));
+                if (querySnapshot.empty) { alert('Tidak ada data untuk diunduh.'); return; }
+                let csvContent = "data:text/csv;charset=utf-8,";
+                const headers = ["Tanggal", "Pengguna", "Nama Pemilik", "Desa", "Kecamatan", "Kabupaten", "Jenis Sapi", "Jumlah Sapi", "Jumlah Sakit", "Latitude", "Longitude", "Gejala Dipilih", "Hasil Utama", "Hasil Banding"];
+                csvContent += headers.join(",") + "\r\n";
+                let sortedDocs = querySnapshot.docs.sort((a,b) => b.data().timestamp.toMillis() - a.data().timestamp.toMillis());
+                sortedDocs.forEach(doc => {
+                    const data = doc.data();
+                    const row = [
+                        `"${data.timestamp.toDate().toLocaleString('id-ID')}"`,
+                        data.userEmail,
+                        `"${data.ownerName || ''}"`,
+                        `"${data.desa || ''}"`,
+                        `"${data.kecamatan || ''}"`,
+                        `"${data.kabupaten || ''}"`,
+                        `"${data.cattleBreed || ''}"`,
+                        data.cattleCount || '',
+                        data.sickCattleCount || '',
+                        data.location ? data.location.latitude : '',
+                        data.location ? data.location.longitude : '',
+                        `"${data.selectedSymptoms.join('; ')}"`,
+                        `"${data.mainResult}"`,
+                        `"${data.differentialResults.join('; ') || ''}"`
+                    ].join(",");
+                    csvContent += row + "\r\n";
+                });
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", "laporan_analisa_sapi.csv");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) { console.error("Error mengunduh CSV: ", error); alert("Gagal mengunduh data CSV."); }
+        });
+
+        cancelDeleteButton.addEventListener('click', () => { docIdToDelete = null; deleteModal.classList.add('hidden'); });
+        confirmDeleteButton.addEventListener('click', async () => {
+            if (docIdToDelete) {
+                try {
+                    await deleteDoc(doc(db, "analisa_sapi", docIdToDelete));
+                    const rowToRemove = document.getElementById(`row-${docIdToDelete}`);
+                    if (rowToRemove) rowToRemove.remove();
+                    alert('Data berhasil dihapus.');
+                } catch (error) { console.error("Error menghapus dokumen: ", error); alert('Gagal menghapus data.'); } 
+                finally { docIdToDelete = null; deleteModal.classList.add('hidden'); }
+            }
+        });
+
+        async function saveAnalysisResult(resultData) {
+            try {
+                const dataToSave = { ...resultData, userEmail: auth.currentUser.email, timestamp: Timestamp.now() };
+                await addDoc(collection(db, "analisa_sapi"), dataToSave);
+                console.log("Analisa berhasil disimpan.");
+            } catch (e) { console.error("Error menyimpan analisa: ", e); }
+        }
+
+        function initializeMainApp() {
+            const symptomSearch = document.getElementById('symptom-search');
+            const suggestionsContainer = document.getElementById('symptom-suggestions');
+            const selectedList = document.getElementById('selected-symptoms-list');
+            const noSymptomPlaceholder = document.getElementById('no-symptom-selected');
+            let selectedSymptoms = [];
+            
+            const allSymptoms = {};
+            diseases.forEach(disease => { if (!disease.symptoms) return; disease.symptoms.forEach(symptomKey => { const symptomText = symptomKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()); if (!allSymptoms[symptomKey]) allSymptoms[symptomKey] = { id: symptomKey, text: symptomText }; }); });
+            const allSymptomsArray = Object.values(allSymptoms);
+
+            symptomSearch.addEventListener('input', () => {
+                const query = symptomSearch.value.toLowerCase();
+                suggestionsContainer.innerHTML = '';
+                if (query.length < 2) { suggestionsContainer.classList.add('hidden'); return; }
+                const filtered = allSymptomsArray.filter(s => s.text.toLowerCase().includes(query) && !selectedSymptoms.find(sel => sel.id === s.id));
+                if (filtered.length > 0) {
+                    filtered.forEach(symptom => {
+                        const div = document.createElement('div');
+                        div.textContent = symptom.text;
+                        div.className = 'p-2 hover:bg-gray-200 cursor-pointer';
+                        div.addEventListener('click', () => { addSymptom(symptom); symptomSearch.value = ''; suggestionsContainer.classList.add('hidden'); });
+                        suggestionsContainer.appendChild(div);
+                    });
+                    suggestionsContainer.classList.remove('hidden');
+                } else { suggestionsContainer.classList.add('hidden'); }
+            });
+            
+            function addSymptom(symptom) { if (selectedSymptoms.find(s => s.id === symptom.id)) return; selectedSymptoms.push(symptom); renderSelectedSymptoms(); }
+            function removeSymptom(symptomId) { selectedSymptoms = selectedSymptoms.filter(s => s.id !== symptomId); renderSelectedSymptoms(); }
+            function renderSelectedSymptoms() {
+                selectedList.innerHTML = '';
+                if (selectedSymptoms.length === 0) { selectedList.appendChild(noSymptomPlaceholder);
+                } else {
+                    selectedSymptoms.forEach(symptom => {
+                        const badge = document.createElement('div');
+                        badge.className = 'bg-green-200 text-green-800 text-sm font-medium px-3 py-1 rounded-full flex items-center';
+                        badge.innerHTML = `<span>${symptom.text}</span><button class="ml-2 text-green-600 hover:text-green-800">&times;</button>`;
+                        badge.querySelector('button').addEventListener('click', () => removeSymptom(symptom.id));
+                        selectedList.appendChild(badge);
+                    });
+                }
+            }
+            renderSelectedSymptoms();
+
+            document.getElementById('get-location-btn').addEventListener('click', () => {
+                const locationInput = document.getElementById('map-location');
+                const locationStatus = document.getElementById('location-status');
+                if (navigator.geolocation) {
+                    locationStatus.textContent = "Meminta izin lokasi...";
+                    navigator.geolocation.getCurrentPosition(position => {
+                        userLocation = new GeoPoint(position.coords.latitude, position.coords.longitude);
+                        locationInput.value = `${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)}`;
+                        locationStatus.textContent = "Lokasi berhasil didapatkan.";
+                        locationStatus.style.color = 'green';
+                    }, () => {
+                        locationStatus.textContent = "Gagal mendapatkan lokasi. Izinkan akses lokasi di browser Anda.";
+                        locationStatus.style.color = 'red';
+                    });
+                } else { locationStatus.textContent = "Browser Anda tidak mendukung Geolocation."; locationStatus.style.color = 'red'; }
+            });
+
+            document.getElementById('diagnoseButton').addEventListener('click', () => {
+                const ownerName = document.getElementById('owner-name').value;
+                const kabupaten = document.getElementById('kabupaten-input').value;
+                const kecamatan = document.getElementById('kecamatan-input').value;
+                const desa = document.getElementById('desa-input').value;
+                const cattleBreed = document.getElementById('cattle-breed').value;
+                const cattleCount = document.getElementById('cattle-count').value;
+                const sickCattleCount = document.getElementById('sick-cattle-count').value;
+                const symptomIds = selectedSymptoms.map(s => s.id);
+
+                if (symptomIds.length === 0) { alert('Silakan pilih minimal satu gejala.'); return; }
+                if (!ownerName || !kabupaten || !kecamatan || !desa) { alert('Nama Pemilik dan Alamat Lengkap (Kab, Kec, Desa) wajib diisi.'); return; }
+
+                const scores = diseases.filter(d => d.symptoms).map(disease => ({ disease, score: disease.symptoms.filter(s => symptomIds.includes(s)).length / disease.symptoms.length, matchCount: disease.symptoms.filter(s => symptomIds.includes(s)).length })).filter(item => item.matchCount > 0);
+                scores.sort((a, b) => b.score - a.score || b.matchCount - a.matchCount);
+                
+                const reportData = { ownerName, kabupaten, kecamatan, desa, cattleBreed, cattleCount, sickCattleCount, location: userLocation, selectedSymptoms: selectedSymptoms.map(s => s.text) };
+                displayResults(scores, reportData);
+            });
+
+            document.getElementById('resetButton').addEventListener('click', () => {
+                document.getElementById('owner-name').value = '';
+                document.getElementById('kabupaten-input').value = '';
+                document.getElementById('kecamatan-input').value = '';
+                document.getElementById('desa-input').value = '';
+                document.getElementById('cattle-breed').value = '';
+                document.getElementById('cattle-count').value = '';
+                document.getElementById('sick-cattle-count').value = '';
+                document.getElementById('map-location').value = '';
+                document.getElementById('location-status').textContent = '';
+                userLocation = null;
+                selectedSymptoms = [];
+                renderSelectedSymptoms();
+                document.getElementById('resultsContainer').classList.add('hidden');
+                document.getElementById('noResult').classList.add('hidden');
+                document.getElementById('app-header').scrollIntoView();
+            });
+        }
+
+        function displayResults(scores, reportData) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const diagnosisResultsContainer = document.getElementById('diagnosisResults');
+            const noResultContainer = document.getElementById('noResult');
+            diagnosisResultsContainer.innerHTML = '';
+            resultsContainer.classList.add('hidden');
+            noResultContainer.classList.add('hidden');
+
+            if (scores.length === 0) { noResultContainer.classList.remove('hidden'); return; }
+
+            const mainResult = scores[0];
+            const differentialDiagnoses = scores.slice(1, 3);
+            
+            const resultDataToSave = { ...reportData, mainResult: mainResult.disease.name, differentialResults: differentialDiagnoses.map(dd => dd.disease.name) };
+            saveAnalysisResult(resultDataToSave);
+
+            const percentage = Math.round(mainResult.score * 100);
+            let differentialContent = '';
+            if (differentialDiagnoses.length > 0) { differentialContent = `<div class="mt-6 pt-4 border-t-2 border-dashed border-yellow-400"><h4 class="font-semibold text-lg text-gray-800 mb-2">Kemungkinan Lain (Bandingkan Gejala)</h4>`; differentialDiagnoses.forEach(dd => { const ddPercentage = Math.round(dd.score * 100); differentialContent += `<div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg mb-2"><strong class="text-yellow-800">${dd.disease.name} (Kecocokan ${ddPercentage}%)</strong><p class="text-sm text-yellow-700">${dd.disease.description}</p></div>`; }); differentialContent += `</div>`; }
+            const resultCard = `<div class="p-5 mb-4 border-2 rounded-lg bg-green-50 border-green-400"><h3 class="text-xl font-bold text-green-700">Kemungkinan Utama: ${mainResult.disease.name}</h3><p class="text-sm font-semibold mb-3 text-green-600">(Kecocokan Gejala ${percentage}%)</p><p class="text-gray-700 mb-4">${mainResult.disease.description}</p><div class="grid md:grid-cols-2 gap-4"><div><h4 class="font-semibold text-lg text-gray-800">Tindakan Pertama</h4><ul class="list-disc list-inside pl-4 text-gray-700 space-y-1 mt-1">${mainResult.disease.firstAid.map(i => `<li>${i}</li>`).join('')}</ul></div><div><h4 class="font-semibold text-lg text-gray-800">Obat Tradisional</h4><ul class="list-disc list-inside pl-4 text-gray-700 space-y-1 mt-1">${mainResult.disease.traditionalRemedy.map(i => `<li>${i}</li>`).join('')}</ul></div></div>${differentialContent}<p class="text-sm text-red-600 font-semibold mt-6">**Penting:** Hasil ini adalah panduan awal. Diagnosa pasti hanya dapat ditentukan oleh Dokter Hewan.</p></div>`;
+            diagnosisResultsContainer.innerHTML = resultCard;
+            resultsContainer.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
